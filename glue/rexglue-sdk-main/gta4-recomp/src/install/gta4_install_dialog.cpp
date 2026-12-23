@@ -259,7 +259,7 @@ void InstallDialog::DrawBaseInspection() {
   const GameSourceInspectionSnapshot snapshot = picker_state_->inspection_worker.Snapshot();
   if (snapshot.checking) {
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.78f, 0.25f, 1.0f));
-    ImGui::TextUnformatted("Checking…");
+    ImGui::TextUnformatted("Checking...");
     ImGui::PopStyleColor();
     return;
   }

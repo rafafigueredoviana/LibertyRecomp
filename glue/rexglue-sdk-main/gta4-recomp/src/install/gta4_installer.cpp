@@ -640,6 +640,27 @@ std::optional<PreparedSource> PrepareGameSource(const std::filesystem::path& pat
   return source;
 }
 
+// Title updates are usually distributed as a folder holding one STFS package.
+// Returns the folder's top-level STFS/SVOD packages, stopping once two are
+// found because only "exactly one" is usable.
+std::vector<std::filesystem::path> FindTopLevelContentPackages(const std::filesystem::path& folder) {
+  std::vector<std::filesystem::path> packages;
+  std::error_code fs_error;
+  size_t visited = 0;
+  for (std::filesystem::directory_iterator it(folder, fs_error), end;
+       !fs_error && it != end && packages.size() < 2 && ++visited <= kMaximumTreeEntries;
+       it.increment(fs_error)) {
+    std::error_code type_error;
+    if (!it->is_regular_file(type_error)) {
+      continue;
+    }
+    if (rex::filesystem::StfsContainerDevice::ReadPackageHeader(it->path())) {
+      packages.push_back(it->path());
+    }
+  }
+  return packages;
+}
+
 std::optional<PreparedUpdate> PrepareUpdateSource(const std::filesystem::path& path,
                                                   const XexInfo& base, std::string& error) {
   PreparedUpdate update;
@@ -658,6 +679,21 @@ std::optional<PreparedUpdate> PrepareUpdateSource(const std::filesystem::path& p
       return std::nullopt;
     }
     auto matches = FindEntries(mounted->root, "default.xexp");
+    std::error_code fs_error;
+    if (matches.empty() && std::filesystem::is_directory(path, fs_error)) {
+      // A folder without an extracted default.xexp: use the package inside
+      // it when it holds exactly one. The package path is a regular file, so
+      // this recursion ends after one level.
+      const auto packages = FindTopLevelContentPackages(path);
+      if (packages.size() == 1) {
+        return PrepareUpdateSource(packages.front(), base, error);
+      }
+      if (packages.size() > 1) {
+        error = "The selected folder holds more than one Xbox content package. "
+                "Use Select File to choose the title update package.";
+        return std::nullopt;
+      }
+    }
     if (matches.size() != 1) {
       error = "The title update must contain exactly one default.xexp.";
       return std::nullopt;

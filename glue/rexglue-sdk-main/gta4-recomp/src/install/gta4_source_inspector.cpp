@@ -564,11 +564,11 @@ GameSourceInspection InspectGameSource(const std::filesystem::path& path) {
 
 std::string FormatGameSourceInspection(const GameSourceInspection& inspection) {
   if (inspection.supported()) {
-    return fmt::format("Detected: {} — {} — {} — Supported", inspection.display_name,
+    return fmt::format("Detected: {} · {} · {} · Supported", inspection.display_name,
                        FormatXexRegion(inspection.region), inspection.release_label);
   }
   if (!inspection.display_name.empty()) {
-    return fmt::format("Detected: {} — {} — XEX {} — Unsupported: {}", inspection.display_name,
+    return fmt::format("Detected: {} · {} · XEX {} · Unsupported: {}", inspection.display_name,
                        FormatXexRegion(inspection.region), FormatXexVersion(inspection.xex_version),
                        inspection.rejection_reason);
   }

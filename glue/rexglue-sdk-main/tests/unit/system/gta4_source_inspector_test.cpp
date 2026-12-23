@@ -346,7 +346,7 @@ TEST_CASE("GTA IV source version and region display formatting is diagnostic",
 
   const auto supported = ClassifyGameSourceMetadata(RetailMetadata());
   CHECK(gta4::install::FormatGameSourceInspection(supported) ==
-        "Detected: Grand Theft Auto IV — USA — Retail 1.00 — Supported");
+        "Detected: Grand Theft Auto IV · USA · Retail 1.00 · Supported");
 }
 
 TEST_CASE("GTA IV inspection worker suppresses stale rapid reselection results",

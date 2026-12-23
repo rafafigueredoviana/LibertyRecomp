@@ -182,14 +182,18 @@ also checks the step 4 resources at run time: the AES key and the button
 prompts. The game reached the main menu and in-game play, with working audio
 and input. No code changes were needed. Notes:
 
-- The title update must be chosen with **Select File** on the STFS package
-  (`TU_1A581VI_000000K000000.0000000000205`). **Select Folder** treats the
-  folder as extracted files and fails with "The title update must contain
-  exactly one default.xexp." The macOS app behaves the same way.
+- The title update had to be chosen with **Select File** on the STFS package
+  (`TU_1A581VI_000000K000000.0000000000205`). **Select Folder** treated the
+  folder as extracted files and failed with "The title update must contain
+  exactly one default.xexp." The macOS app behaved the same way. Fixed after
+  step 9: a folder with no `default.xexp` that holds exactly one Xbox content
+  package now uses that package.
 - Release builds log nothing unless started with `--diagnostics` (optionally
   `--diagnostics_categories=...`). `--log_file` alone has no effect.
-- Some separator characters in the setup dialog's detection line render as
-  `?`: a glyph is missing from the dialog font. This is cosmetic.
+- Some separator characters in the setup dialog's detection line rendered as
+  `?`: the dialog font only covers U+0020 to U+00FF, and the line used an em
+  dash. Fixed after step 9: the line uses `·` and "Checking..." drops its
+  ellipsis character.
 
 Milestone 4 (`--gpu_plugin=gta4-native`, RADV) first showed some lights in blue.
 On a portability device (MoltenVK) the renderer builds ordinary texture views
@@ -332,13 +336,9 @@ Result:
 
 - A real user music player for Linux (SDL3 audio with the bundled FFmpeg),
   replacing the `HasTracks() == false` stand-in from step 3.
-- Run both workflows from step 8 on GitHub, including the never-built
-  `linux-debug` preset.
+- Run the Linux jobs of `repository-checks.yml` on GitHub, including the
+  never-built `linux-debug` preset. `build-linux.yml` passed on GitHub.
 - AppImage or Flatpak packaging on top of the `LibertyRecomp` install
   component.
-- The setup dialog's font is missing the separator glyph (step 6).
-- Optional: an installer shortcut that takes a title update folder holding
-  one STFS package, so **Select Folder** works for TU8 (step 6). This would
-  also change macOS.
 - Step 5's memory snapshot was skipped; the in-game runs in step 6 showed no
   memory problems.
