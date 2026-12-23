@@ -136,6 +136,10 @@ if(APPLE)
     target_link_libraries(rexcore PRIVATE pthread)
 elseif(UNIX)
     target_link_libraries(rexcore PRIVATE pthread rt dl)
+    if(NOT ANDROID)
+        # Native message boxes (system_posix.cpp).
+        target_link_libraries(rexcore PRIVATE SDL3::SDL3)
+    endif()
 endif()
 
 target_link_libraries(rexcore

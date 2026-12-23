@@ -259,7 +259,7 @@ Result:
 - `--diagnostics_categories=logging` keeps the general log (about 300 KB for
   half a minute) without the renderer traces.
 
-## 8. CI (written; not yet run on GitHub)
+## 8. CI (`build-linux.yml` passes on GitHub)
 
 - Point the Ubuntu and Arch jobs in `.github/workflows/repository-checks.yml`
   at the new target.
@@ -300,10 +300,14 @@ Linux now means the Graine consumer (step 1), but they lacked its tools.
 - Verified locally: both files parse as YAML. The verification and
   packaging script ran against the local build and produced a 39 MB
   tarball. Its RUNPATH check rejects absolute paths.
-- Not verified: neither workflow has run on GitHub yet, and `origin` is the
-  upstream repository. The `linux-debug` preset has never been built locally
-  (only `linux-release`). Debug builds of the 171 MB of generated code may
-  need more disk or time than the release job.
+- On GitHub (on a fork): the first `build-linux.yml` run failed at configure
+  because SDL3 needed the X screensaver headers. Both workflows now install
+  SDL3's full Linux dependency list, and the next run passed end to end in
+  52 minutes (configure 15, build 29), producing a 38 MB tarball.
+- Not verified: the Linux jobs of `repository-checks.yml` run only on `main`
+  and on pull requests, so they have not run yet. The `linux-debug` preset has
+  never been built (only `linux-release`). Debug builds of the 171 MB of
+  generated code may need more disk or time than the release job.
 
 ## 9. Cleanup (done for Linux)
 
@@ -331,6 +335,20 @@ Result:
   `gta4_native_hooks.cpp`, the thread CPU clock in `gta4_scene_level1.inc`
   and the stand-ins from step 3, plus resource staging. That is a separate
   port for the maintainers to decide on.
+
+## 10. Error dialogs
+
+`rex::ShowSimpleMessageBox` only printed to stderr on Linux, so a failure at
+startup (a missing GPU plugin, a missing `default.xex`) showed nothing when
+the game was started from the app menu.
+
+Result: on Linux, `src/core/system_posix.cpp` now also calls
+`SDL_ShowSimpleMessageBox`, which SDL allows before `SDL_Init`, and
+`rexcore` links SDL3 for it. On Wayland SDL shows the dialog through zenity;
+on X11 it draws its own. The message is still printed to stderr, and if the
+dialog cannot be shown, SDL's reason is printed too. Checked on KDE Wayland
+with `--gpu_plugin=does-not-exist`. macOS shares this file but keeps printing
+to stderr only.
 
 ## Open follow-ups
 
