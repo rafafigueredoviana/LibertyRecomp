@@ -19,28 +19,51 @@ ARM64/ARM64EC C++ build tools and use an ARM64 developer terminal.
 
 ### Linux
 
-For Arch Linux:
+The Linux application also needs **Rust 1.85 or newer** (for the scene view
+library), **DXC 1.10 or newer** (DirectX shader compiler), **glslang** and
+**SPIRV-Tools**. The DXC 1.8 bundled with XenosRecomp crashes on the Bink video
+shaders, so CMake prefers a `dxc` on PATH and warns when it only finds the
+bundled one.
+
+For Arch Linux (this is the list the Arch CI job installs):
 
 ```bash
 sudo pacman -Syu --needed base-devel git python cmake ninja clang lld pkgconf curl zip unzip \
   autoconf automake libtool gtk3 libx11 libxrandr libxcursor libxi libxinerama libxext \
   libxkbcommon wayland wayland-protocols libdecor alsa-lib libpulse dbus libusb \
-  openssl vulkan-icd-loader vulkan-headers nasm
+  openssl vulkan-icd-loader vulkan-headers nasm rust glslang spirv-tools \
+  directx-shader-compiler hidapi ibus jack libthai fribidi libgl libxfixes \
+  libxrender libxss libxtst mesa pipewire sndio
 ```
 
-For Ubuntu/Debian, install the corresponding development packages:
+For Ubuntu 24.04 (the list the Ubuntu CI job installs):
 
 ```bash
 sudo apt update
 sudo apt install git python3 cmake ninja-build clang lld build-essential pkg-config \
-  curl zip unzip autoconf automake libtool libgtk-3-dev libx11-dev libxrandr-dev \
-  libxcursor-dev libxi-dev libxinerama-dev libxext-dev libxkbcommon-dev libwayland-dev \
-  wayland-protocols libdecor-0-dev libasound2-dev libpulse-dev libdbus-1-dev \
-  libusb-1.0-0-dev libssl-dev libvulkan-dev nasm
+  curl zip unzip autoconf automake libtool libgtk-3-dev libx11-dev libx11-xcb-dev \
+  libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev libxext-dev libxkbcommon-dev \
+  libwayland-dev wayland-protocols libdecor-0-dev libasound2-dev libpulse-dev \
+  libdbus-1-dev libusb-1.0-0-dev libssl-dev libcurl4-openssl-dev libvulkan-dev \
+  glslang-tools spirv-tools nasm \
+  libaudio-dev libfribidi-dev libjack-dev libsndio-dev libxfixes-dev libxss-dev \
+  libxtst-dev libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev \
+  libegl1-mesa-dev libibus-1.0-dev libudev-dev libthai-dev libpipewire-0.3-dev \
+  liburing-dev
 ```
 
+The second group of packages completes SDL3's dependency list; SDL3's configure
+stops if one of them is missing. The Ubuntu list leaves out Rust and DXC because
+the distribution packages may be older than required: install Rust with
+[rustup](https://rustup.rs), and download DXC from the
+[DirectXShaderCompiler releases](https://github.com/microsoft/DirectXShaderCompiler/releases)
+(the `linux_dxc_*.tar.gz` asset), then put its `bin` folder on PATH. Ubuntu 24.04's
+CMake is 3.28, older than the 3.29 required: install a newer one with
+`pipx install cmake` or from [Kitware's APT repository](https://apt.kitware.com).
+
 Check the installed versions. Older distro releases need a newer CMake/LLVM installation
-on PATH; the bundled SDK requires Clang 18 or newer. Install the Vulkan driver for your GPU.
+on PATH; the bundled SDK requires Clang 18 or newer. CI builds with Clang 23 from
+[apt.llvm.org](https://apt.llvm.org) on Ubuntu. Install the Vulkan driver for your GPU.
 
 ### macOS
 
@@ -149,6 +172,12 @@ cmake --preset linux-release
 cmake --build --preset linux-release --target LibertyRecomp
 ```
 
+Then run it from the build folder:
+
+```bash
+out/build/linux-release/LibertyRecomp/LibertyRecomp
+```
+
 On macOS:
 
 ```bash
@@ -163,12 +192,38 @@ The Windows and Linux presets set `VCPKG_ROOT` to the bundled checkout automatic
 
 Debug and RelWithDebInfo presets are also available (`cmake --list-presets`). Build
 `LibertyRecomp` directly; its required libraries are dependencies of that target.
-The macOS consumer does not expose a separate `LibertyRecompLib` target.
+The macOS and Linux consumer does not expose a separate `LibertyRecompLib` target.
 
 On a Mac with limited memory, append `--parallel 2` to the build command. If it is
 still killed for memory pressure, use `--parallel 1`. Generated game files can take
 several minutes to compile without printing a new progress line. Let the original
 build finish; do not start another build in the same directory.
+
+### Running and installing on Linux
+
+The first launch opens the setup dialog, which copies the game from your disc
+image or extracted folder and applies the title update. Game files, saves, the
+shader cache and settings (`native.toml`) go to `$XDG_DATA_HOME/LibertyRecomp`,
+which is `~/.local/share/LibertyRecomp` by default.
+
+The default renderer is `gta4-native` (Vulkan). The emulated renderer, `xenos`,
+can be chosen in the game's settings menu or for one run with
+`--gpu_plugin=xenos`. Release builds write no log unless started with
+`--diagnostics`; logs then go to `$XDG_DATA_HOME/Liberty Recompiled/logs`.
+Startup errors appear in a dialog and on the terminal.
+
+To install system-wide or into a staging folder, install the `LibertyRecomp`
+component (a plain `cmake --install` also tries to install SDL3's test library
+and fails):
+
+```bash
+cmake --install out/build/linux-release --component LibertyRecomp --prefix /usr/local
+```
+
+This installs the application and its libraries in `lib/LibertyRecomp`, a
+`bin/LibertyRecomp` link, a desktop entry and icons. The libraries find each
+other relative to the executable, so the installed folder can be moved. Set
+`DESTDIR` to install into a staging folder for packaging.
 
 ### macOS build errors
 

@@ -121,7 +121,10 @@ python3 tools/setup_repo.py
 ```
 
 See [Building Liberty Recompiled](docs/BUILDING.md) for build presets, CMake 4 support,
-prerequisites, and recovery from incomplete/manual dependency downloads.
+prerequisites, and recovery from incomplete/manual dependency downloads. Linux builds
+need a few extra tools (Rust, DXC 1.10, glslang); see
+[Running and installing on Linux](docs/BUILDING.md#running-and-installing-on-linux)
+for renderers, logs, and `cmake --install`.
 
 ## Documentation
 
