@@ -152,6 +152,7 @@ if(GTA4_RECOMP_DESKTOP_APP)
         src/gta4_presentation_options.cpp
         src/gta4_presentation_hooks.cpp
         src/gta4_aspect_hooks.cpp
+        src/gta4_collision_trace.cpp
         src/gta4_quicksave_hooks.cpp
         src/gta4_input_hooks.cpp
         src/gta4_sony_feedback.cpp
