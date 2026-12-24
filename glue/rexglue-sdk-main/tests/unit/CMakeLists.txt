@@ -119,6 +119,7 @@ add_executable(unit_tests
     system/gta4_multiplayer_64_policy_test.cpp
     system/gta4_voice_policy_test.cpp
     system/content_manager_test.cpp
+    system/host_path_device_case_test.cpp
     system/achievement_manager_test.cpp
     system/arbitration_async_test.cpp
     system/community_profile_policy_test.cpp

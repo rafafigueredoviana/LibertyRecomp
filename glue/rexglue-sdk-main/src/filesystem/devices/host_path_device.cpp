@@ -61,42 +61,69 @@ Entry* HostPathDevice::ResolvePath(const std::string_view path) {
   // The filesystem will have stripped our prefix off already, so the path will
   // be in the form:
   // some\PATH.foo
-  auto* resolved = root_entry_->ResolvePath(path);
-  if (resolved) {
-    return resolved;
+  //
+  // Guest paths are case-insensitive. On a case-sensitive host, one guest
+  // directory can exist as several host directories that differ only in case
+  // (GTA IV's interiors have "Generic" holding archives and "generic" holding
+  // their definitions). Entry::ResolvePath follows only the first match, which
+  // made every file in the other directory unreachable. Search every match,
+  // exact case first, and fall back to a lazy host listing for entries missing
+  // from the in-memory tree.
+  std::vector<std::string_view> parts;
+  for (const auto& part : rex::string::utf8_split_path(path)) {
+    if (!part.empty()) {
+      parts.push_back(part);
+    }
+  }
+  return ResolveParts(static_cast<HostPathEntry*>(root_entry_.get()), parts, 0);
+}
+
+Entry* HostPathDevice::ResolveParts(HostPathEntry* entry,
+                                    const std::vector<std::string_view>& parts, size_t index) {
+  if (index == parts.size()) {
+    return entry;
+  }
+  const std::string_view part = parts[index];
+
+  std::vector<HostPathEntry*> candidates;
+  {
+    auto global_lock = global_critical_region_.Acquire();
+    for (const auto& child : entry->children_) {
+      if (child->name() == part) {
+        candidates.insert(candidates.begin(), static_cast<HostPathEntry*>(child.get()));
+      } else if (rex::string::utf8_equal_case(child->name(), part)) {
+        candidates.push_back(static_cast<HostPathEntry*>(child.get()));
+      }
+    }
+  }
+  for (auto* candidate : candidates) {
+    if (auto* found = ResolveParts(candidate, parts, index + 1)) {
+      return found;
+    }
   }
 
-  // Fallback to a lazy case-insensitive host lookup when an entry is missing
-  // from the in-memory tree (for example because casing differs on Linux).
-  auto* current_entry = static_cast<HostPathEntry*>(root_entry_.get());
-  for (const auto& part : rex::string::utf8_split_path(path)) {
-    if (part.empty()) {
+  // Not in the in-memory tree at all: look on the host for names created
+  // after the tree was built. Only here, so a missing file costs one listing.
+  if (!candidates.empty()) {
+    return nullptr;
+  }
+  for (const auto& info : rex::filesystem::ListFiles(entry->host_path())) {
+    if (!rex::string::utf8_equal_case(rex::path_to_utf8(info.name), part)) {
       continue;
     }
-
-    auto* child = current_entry->GetChild(part);
+    auto* child = HostPathEntry::Create(this, entry, entry->host_path() / info.name, info);
     if (!child) {
-      auto child_infos = rex::filesystem::ListFiles(current_entry->host_path());
-      auto match = std::find_if(child_infos.begin(), child_infos.end(), [&](const auto& info) {
-        return rex::string::utf8_equal_case(rex::path_to_utf8(info.name), part);
-      });
-      if (match == child_infos.end()) {
-        return nullptr;
-      }
-
-      auto new_child = HostPathEntry::Create(this, current_entry,
-                                             current_entry->host_path() / match->name, *match);
-      if (!new_child) {
-        return nullptr;
-      }
-      child = new_child;
-      current_entry->children_.push_back(std::unique_ptr<Entry>(new_child));
+      continue;
     }
-
-    current_entry = static_cast<HostPathEntry*>(child);
+    {
+      auto global_lock = global_critical_region_.Acquire();
+      entry->children_.push_back(std::unique_ptr<Entry>(child));
+    }
+    if (auto* found = ResolveParts(child, parts, index + 1)) {
+      return found;
+    }
   }
-
-  return current_entry;
+  return nullptr;
 }
 
 void HostPathDevice::PopulateEntry(HostPathEntry* parent_entry) {

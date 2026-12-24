@@ -12,6 +12,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include <rex/filesystem/device.h>
 
@@ -49,6 +50,8 @@ class HostPathDevice : public Device {
 
  private:
   void PopulateEntry(HostPathEntry* parent_entry);
+  Entry* ResolveParts(HostPathEntry* entry, const std::vector<std::string_view>& parts,
+                      size_t index);
 
   std::string name_;
   std::filesystem::path host_path_;
